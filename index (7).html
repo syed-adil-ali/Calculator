@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaCalc Pro | Scientific OS</title>
+    <style>
+        :root {
+            --bg-color: #020408;
+            --glass-bg: rgba(15, 20, 30, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-neon: #00f2ff;
+            --accent-purple: #7000ff;
+            --accent-pink: #ff007a;
+            --text-main: #ffffff;
+            --text-dim: #64748b;
+            --danger: #ff4d4d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-color);
+            background-image: 
+                linear-gradient(rgba(0, 242, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.02) 1px, transparent 1px),
+                radial-gradient(circle at 50% 50%, #101525 0%, #020408 100%);
+            background-size: 40px 40px, 40px 40px, cover;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--text-main);
+        }
+
+        /* Calculator Shell */
+        .calc-container {
+            width: 380px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px) saturate(150%);
+            -webkit-backdrop-filter: blur(30px) saturate(150%);
+            border: 1px solid var(--glass-border);
+            border-radius: 35px;
+            padding: 30px;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Display Panel */
+        .display-area {
+            margin-bottom: 25px;
+            text-align: right;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #expression {
+            font-size: 0.9rem;
+            color: var(--accent-neon);
+            opacity: 0.7;
+            min-height: 22px;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        #main-display {
+            font-size: 2.8rem;
+            font-weight: 200;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+
+        /* Top Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            transition: 0.3s;
+        }
+
+        .mode-btn.active {
+            background: var(--accent-neon);
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+        }
+
+        /* Buttons Grid */
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .sci-grid {
+            grid-template-columns: repeat(5, 1fr);
+            display: none; /* Toggleable */
+            margin-bottom: 12px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        button {
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-main);
+            padding: 18px 0;
+            border-radius: 18px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--glass-border);
+            transform: translateY(-2px);
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .op { color: var(--accent-neon); font-weight: 600; }
+        .fn { color: var(--accent-purple); font-size: 0.85rem; }
+        .special { color: var(--accent-pink); background: rgba(255, 0, 122, 0.05); }
+
+        .equals {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-neon));
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 8px 20px rgba(0, 242, 255, 0.2);
+        }
+
+        /* Branding */
+        .branding {
+            margin-top: 25px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .branding span {
+            color: var(--accent-neon);
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(0, 242, 255, 0.5);
+        }
+
+        /* Ripple Effect */
+        .ripple {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: scale(0);
+            animation: ripple-effect 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple-effect {
+            to { transform: scale(4); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calc-container">
+        <div class="controls">
+            <div id="deg-rad" class="mode-btn active" onclick="toggleDegRad()">DEG</div>
+            <div class="mode-btn" onclick="toggleSci()">SCIENTIFIC</div>
+        </div>
+
+        <div class="display-area">
+            <div id="expression"></div>
+            <div id="main-display">0</div>
+        </div>
+
+        <div class="button-grid sci-grid" id="sci-panel">
+            <button class="fn" onclick="appendFunc('Math.sin(')">sin</button>
+            <button class="fn" onclick="appendFunc('Math.cos(')">cos</button>
+            <button class="fn" onclick="appendFunc('Math.tan(')">tan</button>
+            <button class="fn" onclick="appendConst('Math.PI')">π</button>
+            <button class="fn" onclick="appendConst('Math.E')">e</button>
+            <button class="fn" onclick="appendFunc('Math.log10(')">log</button>
+            <button class="fn" onclick="appendFunc('Math.log(')">ln</button>
+            <button class="fn" onclick="appendOp('**')">xʸ</button>
+            <button class="fn" onclick="appendFunc('Math.sqrt(')">√</button>
+            <button class="fn" onclick="factorial()">x!</button>
+        </div>
+
+        <div class="button-grid">
+            <button class="special" onclick="clearAll()">AC</button>
+            <button class="op" onclick="backspace()">⌫</button>
+            <button class="op" onclick="appendOp('%')">%</button>
+            <button class="op" onclick="appendOp('/')">÷</button>
+
+            <button onclick="appendNum('7')">7</button>
+            <button onclick="appendNum('8')">8</button>
+            <button onclick="appendNum('9')">9</button>
+            <button class="op" onclick="appendOp('*')">×</button>
+
+            <button onclick="appendNum('4')">4</button>
+            <button onclick="appendNum('5')">5</button>
+            <button onclick="appendNum('6')">6</button>
+            <button class="op" onclick="appendOp('-')">-</button>
+
+            <button onclick="appendNum('1')">1</button>
+            <button onclick="appendNum('2')">2</button>
+            <button onclick="appendNum('3')">3</button>
+            <button class="op" onclick="appendOp('+')">+</button>
+
+            <button onclick="appendNum('0')">0</button>
+            <button onclick="appendNum('.')">.</button>
+            <button onclick="appendFunc('(')">(</button>
+            <button class="equals" onclick="calculate()">=</button>
+        </div>
+
+        <div class="branding">
+            Made by <span>aadiii</span>
+        </div>
+    </div>
+
+    <script>
+        let currentInput = '0';
+        let expression = '';
+        let isDeg = true;
+
+        const mainDisp = document.getElementById('main-display');
+        const exprDisp = document.getElementById('expression');
+
+        function updateUI() {
+            mainDisp.innerText = currentInput;
+            exprDisp.innerText = expression;
+            // Adaptive font size
+            mainDisp.style.fontSize = currentInput.length > 9 ? '1.8rem' : '2.8rem';
+        }
+
+        function appendNum(n) {
+            if (currentInput === '0' || currentInput === 'Error') currentInput = n;
+            else currentInput += n;
+            updateUI();
+        }
+
+        function appendOp(op) {
+            expression += currentInput + ' ' + op + ' ';
+            currentInput = '0';
+            updateUI();
+        }
+
+        function appendFunc(fn) {
+            expression += fn;
+            updateUI();
+        }
+
+        function appendConst(c) {
+            currentInput = eval(c).toFixed(4);
+            updateUI();
+        }
+
+        function clearAll() {
+            currentInput = '0';
+            expression = '';
+            updateUI();
+        }
+
+        function backspace() {
+            currentInput = currentInput.length > 1 ? currentInput.slice(0, -1) : '0';
+            updateUI();
+        }
+
+        function toggleDegRad() {
+            isDeg = !isDeg;
+            const btn = document.getElementById('deg-rad');
+            btn.innerText = isDeg ? 'DEG' : 'RAD';
+            btn.classList.toggle('active');
+        }
+
+        function toggleSci() {
+            const panel = document.getElementById('sci-panel');
+            panel.style.display = (panel.style.display === 'grid') ? 'none' : 'grid';
+        }
+
+        function calculate() {
+            try {
+                let fullExpr = (expression + currentInput)
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/');
+                
+                // Degree logic for Trig
+                if (isDeg) {
+                    fullExpr = fullExpr.replace(/Math\.(sin|cos|tan)\(/g, m => m + '(Math.PI/180)*');
+                }
+
+                let result = eval(fullExpr);
+                currentInput = Number.isInteger(result) ? result.toString() : result.toFixed(8).replace(/\.?0+$/, "");
+                expression = '';
+                updateUI();
+            } catch (e) {
+                currentInput = 'Error';
+                updateUI();
+            }
+        }
+
+        function factorial() {
+            let n = parseInt(currentInput);
+            if (n < 0) return currentInput = "Error";
+            let f = 1;
+            for (let i = 1; i <= n; i++) f *= i;
+            currentInput = f.toString();
+            updateUI();
+        }
+
+        // Ripple Effect Logic
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                let x = e.clientX - e.target.getBoundingClientRect().left;
+                let y = e.clientY - e.target.getBoundingClientRect().top;
+                let ripple = document.createElement('span');
+                ripple.className = 'ripple';
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+                this.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 600);
+            });
+        });
+    </script>
+</body>
+</html>
